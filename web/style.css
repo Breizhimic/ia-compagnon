@@ -1,0 +1,586 @@
+/* Les palettes vivent dans themes.css. Ici, seules les valeurs qui ne
+   dependent pas du theme. */
+:root { --radius: 18px; }
+
+* { box-sizing: border-box; }
+
+/* La regle [hidden]{display:none} du navigateur est ecrasee par toute regle
+   d'auteur qui definit display sur le meme element — et .gate/.app en
+   definissent une. Sans ce !important, element.hidden = true n'a aucun effet
+   visuel et l'ecran de saisie du token reste affiche par dessus le chat. */
+[hidden] { display: none !important; }
+
+html {
+  /* iOS gonfle la taille du texte de sa propre initiative dans certains cas,
+     ce qui fait deborder la mise en page. Cause probable de l'affichage trop
+     grand constate sur iPhone — non confirmee, voir "Dette connue" dans le
+     suivi de projet. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  background-image: linear-gradient(180deg, var(--bg-haut), var(--bg) 42%);
+  background-attachment: fixed;
+  color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none;
+}
+
+/* --- Ecran de token --- */
+.gate {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  padding: 24px;
+}
+.gate-box {
+  width: 100%;
+  max-width: 360px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px 24px;
+}
+.gate-box h1 { margin: 0 0 6px; font-size: 20px; }
+.gate-box p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+.gate-box code { background: var(--champ); padding: 1px 5px; border-radius: 4px; }
+.gate-box input, .gate-box button {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  /* 16 px et pas un de moins : voir la note sur #input plus bas. */
+  font-size: 16px;
+  font-family: inherit;
+}
+.gate-box input { background: var(--champ); color: var(--text); margin-bottom: 10px; }
+.gate-box input:focus { outline: none; border-color: var(--me); }
+.gate-box button { background: var(--me); color: var(--sur-me); border: none; cursor: pointer; font-weight: 600; }
+.gate-error { color: var(--danger); margin: 14px 0 0 !important; }
+
+/* --- Application --- */
+.app { display: flex; flex-direction: column; height: 100dvh; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.title { font-weight: 600; }
+.status { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: background .2s; }
+.dot.on { background: var(--ok); }
+.dot.off { background: var(--danger); }
+.ghost {
+  background: none; border: none; color: var(--muted);
+  font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px;
+}
+
+/* Bandeau d'installation iOS : Safari n'expose pas beforeinstallprompt, il
+   faut donc expliquer le geste. Et sur iOS l'installation conditionne les
+   notifications push, donc toute la proactivite de la phase 3. */
+.ios-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--them);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text);
+}
+.ios-hint b { color: var(--me); font-weight: 600; }
+.ios-hint .ghost { margin-left: auto; font-size: 20px; }
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.msg {
+  max-width: min(78%, 620px);
+  padding: 9px 13px;
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  /* anywhere casse aussi les longues chaines sans espace (URL collee, token),
+     ce que break-word ne garantit pas. */
+  overflow-wrap: anywhere;
+  animation: pop .14s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } }
+
+.msg.user { align-self: flex-end; background: var(--me); color: var(--sur-me); border-bottom-right-radius: 5px; }
+.msg.assistant { align-self: flex-start; background: var(--them); border-bottom-left-radius: 5px; }
+.msg.pending { opacity: .55; }
+.msg.error { align-self: center; background: transparent; color: var(--danger); font-size: 13px; text-align: center; max-width: 90%; }
+.msg.notice { align-self: center; color: var(--muted); font-size: 12px; background: transparent; }
+
+.cursor::after {
+  content: "▍";
+  animation: blink 1s steps(2) infinite;
+  opacity: .6;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.composer {
+  display: flex;
+  /* Sans ca, align-items vaut stretch : le textarea est etire a la hauteur du
+     conteneur, autosize mesure cette hauteur imposee au lieu de la hauteur du
+     texte, et la zone de saisie se fige a sa taille maximale. */
+  align-items: flex-end;
+  gap: 9px;
+  padding: 10px 14px;
+  /* env(safe-area-inset-bottom) vaut 34 px sur un iPhone a indicateur
+     d'accueil. S'en servir tel quel laissait un vide franc sous la zone de
+     saisie : l'indicateur lui-meme n'occupe que le bas de cette bande. On en
+     retire dix, ce qui laisse la marge necessaire sans le vide. */
+  padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+#input {
+  flex: 1;
+  resize: none;
+  max-height: 140px;
+  padding: 10px 13px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--champ);
+  color: var(--text);
+  font: inherit;
+  /* Safari sur iOS agrandit la page des qu'on donne le focus a un champ dont
+     la taille de texte est inferieure a 16 px. Dans une PWA installee il n'y a
+     pas de barre d'adresse pour annuler ce zoom : il reste, et les bulles se
+     retrouvent coupees sur les cotes jusqu'a ce qu'on pince pour dezoomer.
+     Seize pixels exactement, c'est le seuil sous lequel il ne faut pas
+     descendre. */
+  font-size: 16px;
+}
+#input:focus { outline: none; border-color: var(--me); }
+#send, #joindre {
+  width: 42px; height: 42px;
+  flex: 0 0 42px;
+  border: none; border-radius: 50%;
+  background: var(--me); color: var(--sur-me);
+  font-size: 19px; cursor: pointer;
+  align-self: flex-end;
+}
+#joindre { background: var(--them); color: var(--text); font-size: 22px; }
+#send:disabled, #joindre:disabled { opacity: .35; cursor: default; }
+
+/* --- Piece jointe en attente d'envoi --- */
+.jointe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--muted);
+}
+.jointe img {
+  width: 44px; height: 44px;
+  object-fit: cover;
+  border-radius: 7px;
+  background: var(--them);
+}
+.jointe .ghost { margin-left: auto; font-size: 20px; }
+
+/* --- Medias dans les bulles --- */
+.msg-media {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  background: var(--voile);
+}
+.msg.avec-media { padding: 6px; }
+.msg.avec-media .msg-texte { padding: 3px 7px 4px; }
+.media-attente {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  min-height: 90px;
+  border-radius: 12px;
+  background: var(--voile);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* --- Appel vocal --- */
+.appel {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: linear-gradient(165deg, var(--bg-haut), var(--bg) 55%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px;
+  text-align: center;
+}
+.appel-nom { font-size: 26px; font-weight: 600; }
+.appel-etat { color: var(--me); font-size: 15px; }
+.appel-soustitre {
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 420px;
+  min-height: 34px;
+  line-height: 1.45;
+}
+.raccrocher {
+  margin-top: 24px;
+  padding: 13px 30px;
+  border: none;
+  border-radius: 26px;
+  background: var(--danger);
+  color: var(--sur-me);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- Panneau memoire --- */
+.panneau {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+}
+.panneau-tete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+.panneau-tete .ghost { margin-left: auto; }
+
+.panneau-actions { display: flex; gap: 8px; padding: 14px 16px 4px; }
+.action {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 9px;
+  background: var(--me);
+  color: var(--sur-me);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.action.secondaire { background: var(--them); color: var(--text); font-weight: 500; }
+.action:disabled { opacity: .45; cursor: default; }
+.panneau-aide {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 10px 16px 0;
+  line-height: 1.45;
+}
+
+.faits { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.fait {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+/* Ses goûts à elle, distingués de ce qu'elle sait de l'utilisateur. */
+.fait-sien { border-left: 3px solid var(--me); }
+.fait-corps { flex: 1; min-width: 0; }
+.fait-texte { word-break: break-word; }
+.fait-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.fait-date { color: var(--me); }
+.fait .ghost { font-size: 17px; line-height: 1; flex: 0 0 auto; }
+.faits-vide { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+.journal { margin: 6px 16px 20px; color: var(--muted); font-size: 12px; }
+.journal summary { cursor: pointer; padding: 8px 0; }
+.journal-ligne { padding: 5px 0; border-top: 1px solid var(--line); }
+.journal-ecrit { color: var(--me); }
+
+/* --- Boutons a icone --- */
+/* Les pictogrammes Unicode (☎ ☰) ne se ressemblent pas d'une plateforme a
+   l'autre : sur iOS le telephone s'affichait en emoji couleur, decale du reste
+   de la barre. Des SVG dessines a la main, eux, suivent la couleur du theme. */
+.ghost svg { display: block; width: 22px; height: 22px; }
+.ghost { display: inline-flex; align-items: center; justify-content: center; }
+.ghost:hover { color: var(--text); }
+#btn-appel { color: var(--ok); }
+#btn-appel:hover { color: var(--ok); opacity: .8; }
+
+/* --- Panneau : sections --- */
+.section-titre {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 18px 16px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.section-titre .compte { font-weight: 400; text-transform: none; letter-spacing: 0; }
+
+/* --- Choix du theme --- */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  padding: 6px 16px 4px;
+}
+.theme {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.theme:hover { border-color: var(--muted); }
+.theme[aria-pressed="true"] { border-color: var(--me); color: var(--text); }
+/* Apercu : les couleurs du theme represente, pas celles du theme courant. */
+.theme-apercu {
+  display: flex;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+}
+.theme-apercu i { flex: 1; }
+.theme-apercu i.accent { flex: 0 0 30%; }
+
+/* --- Notifications : etat discret, sans bouton quand tout va bien --- */
+.notif {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 16px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--muted);
+}
+.notif .pastille {
+  width: 7px; height: 7px; flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.notif.a-faire .pastille { background: var(--danger); }
+.notif button {
+  margin-left: auto;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 12px;
+  background: var(--me);
+  color: var(--sur-me);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notif button:disabled { opacity: .5; cursor: default; }
+
+/* --- Ecran d'appel --- */
+/* Le halo remplace l'explication technique qui s'affichait au decrochage :
+   il dit la meme chose (il se passe quelque chose, patiente) sans nommer le
+   chargement des modeles. */
+.halo {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  /* Meme construction que l'icone : un corps colore, un eclat blanc en haut a
+     gauche qui lui donne du volume, et une lueur portee tout autour. L'eclat
+     est du blanc pur et non une variable de theme : c'est de la lumiere, pas
+     une couleur d'interface. */
+  background:
+    radial-gradient(circle at 37% 32%, rgba(255, 255, 255, .75), transparent 45%),
+    radial-gradient(circle at 50% 50%, var(--me) 55%, transparent 72%);
+  box-shadow: 0 0 70px -6px var(--me);
+  animation: respire 3.6s ease-in-out infinite;
+  margin-bottom: 10px;
+}
+@keyframes respire {
+  0%, 100% { transform: scale(1); opacity: .78; }
+  50%      { transform: scale(1.06); opacity: 1; }
+}
+/* Pendant qu'elle parle, le halo s'anime plus vite et plus fort. */
+.appel.parle .halo { animation-duration: 1.5s; }
+.appel.ecoute .halo { animation-duration: 2.4s; opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  .halo { animation: none; }
+}
+
+/* --- Messages consecutifs --- */
+.msg.suite { margin-top: -5px; }
+.msg.user.suite { border-top-right-radius: 7px; }
+.msg.assistant.suite { border-top-left-radius: 7px; }
+
+/* --- Densite sur telephone --- */
+/* Regle par la largeur et non par le type d'appareil : une fenetre etroite sur
+   PC merite exactement le meme traitement. */
+@media (max-width: 600px) {
+  .thread {
+    padding: 12px 12px 6px;
+    gap: 7px;
+  }
+  .msg { max-width: 84%; padding: 8px 12px; }
+  .topbar { gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .status { font-size: 11px; }
+  .composer { padding-left: 10px; padding-right: 10px; gap: 7px; }
+  #send, #joindre { width: 38px; height: 38px; flex-basis: 38px; font-size: 18px; }
+  #input { padding: 9px 12px; }   /* la taille de texte, elle, reste a 16 px */
+  .faits { padding: 10px 12px; gap: 7px; }
+  .themes { padding: 6px 12px 4px; }
+  .notif { margin: 4px 12px 0; }
+  .section-titre { padding: 16px 12px 2px; }
+  .panneau-tete { padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .journal { margin: 6px 12px 16px; }
+}
+
+/* Ecrans courts en paysage : l'ecran d'appel deborderait. */
+@media (max-height: 560px) {
+  .halo { width: 96px; height: 96px; margin-bottom: 4px; }
+  .appel-nom { font-size: 21px; }
+  .raccrocher { margin-top: 14px; }
+}
+
+/* --- Heure d'envoi --- */
+/* Flottante a droite et placee en dernier dans la bulle : elle se loge au bout
+   de la derniere ligne quand il reste la place, et passe seule a la ligne
+   sinon. C'est le comportement de WhatsApp, obtenu sans mesurer le texte. */
+.msg .heure {
+  float: right;
+  margin: 3px 0 -2px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: .55;
+  white-space: nowrap;
+  /* Une heure ne se selectionne pas avec le texte qu'on veut copier. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Sur l'accent, l'heure doit rester lisible : le gris du theme n'y passerait
+   pas. On garde la couleur du texte de la bulle, juste attenuee. */
+.msg.user .heure { color: var(--sur-me); opacity: .7; }
+
+/* La bulle doit contenir son flottant, sinon elle se replie derriere lui.
+   `flow-root` et non un clearfix en ::after : ce pseudo-element est deja pris
+   par le curseur de frappe (.cursor::after), et la regle la plus tardive
+   gagnait — le curseur disparaissait pendant toute la generation. */
+.msg { display: flow-root; }
+
+/* Un media occupe toute la largeur : l'heure se pose sous lui, dans le texte
+   s'il y en a, sinon seule et calee a droite. */
+.msg.avec-media .heure { margin-top: 0; }
+.msg.avec-media .msg-texte[hidden] + .heure { float: none; display: block; text-align: right; }
+
+/* --- Separateurs de jour --- */
+/* Colles en haut du fil pendant le defilement : on sait toujours de quel jour
+   datent les messages qu'on lit. */
+.jour {
+  align-self: center;
+  position: sticky;
+  top: 4px;
+  z-index: 2;
+  margin: 10px 0 4px;
+  padding: 3px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* --- Citation dans une bulle --- */
+.citation {
+  display: block;
+  margin: -1px -3px 6px;
+  padding: 5px 9px;
+  border-left: 3px solid var(--muted);
+  border-radius: 8px;
+  background: var(--voile);
+  font-size: 13px;
+  line-height: 1.35;
+  cursor: pointer;
+  white-space: normal;
+}
+.msg.user .citation { border-left-color: var(--sur-me); }
+.citation-qui { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+.citation-texte {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  opacity: .85;
+}
+
+/* --- Barre « reponse a » au-dessus de la saisie --- */
+.citation-envoi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+.citation-envoi-corps {
+  flex: 1;
+  min-width: 0;
+  padding-left: 9px;
+  border-left: 3px solid var(--me);
+}
+#citation-envoi-qui { display: block; font-size: 12px; font-weight: 600; color: var(--me); }
+#citation-envoi-texte {
+  display: block;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Glissement pour repondre, et mise en valeur du message cite --- */
+.msg.revient { transition: transform .18s ease-out; }
+.msg.flash { animation: flash 1.2s ease-out; }
+@keyframes flash {
+  0%, 30% { box-shadow: 0 0 0 3px var(--me); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+

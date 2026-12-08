@@ -1,0 +1,16 @@
+.env
+data/
+backups/
+# Poids Kokoro : 337 Mo, retelechargeables (voir README, phase 5)
+models/
+__pycache__/
+*.pyc
+.venv/
+.venv-gpu/
+venv/
+*.db
+*.db-wal
+*.db-shm
+.claude/
+*.log
+logs/

@@ -1,0 +1,33 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+python-dotenv==1.0.1
+# Televersement de fichiers (photos, videos) via FastAPI
+python-multipart==0.0.20
+# Windows ne fournit pas la base de fuseaux IANA dont zoneinfo a besoin
+tzdata==2024.2
+# Notifications Web Push (VAPID)
+pywebpush==2.0.3
+
+# --- Voix (phase 5) ---
+# Transcription. Utilise CTranslate2, pas torch : la pile reste legere.
+faster-whisper==1.2.1
+# Synthese vocale, variante ONNX : 82 M de parametres.
+kokoro-onnx==0.6.1
+soundfile==0.14.0
+
+# --- Execution sur GPU ---
+# onnxruntime-gpu remplace onnxruntime, que kokoro-onnx installe par defaut :
+# run.ps1 desinstalle le second apres coup, les deux ne peuvent coexister.
+# Version 1.22 et non la derniere : au-dela, onnxruntime exige CUDA 13, or
+# CTranslate2 (faster-whisper) reclame CUDA 12. Une seule generation suffit.
+onnxruntime-gpu==1.22.0
+# Bibliotheques CUDA 12. cuBLAS et cuDNN pour CTranslate2, cuFFT/cuRAND/runtime
+# pour onnxruntime. Sans elles tout retombe silencieusement sur le processeur.
+# Voir app/cuda_dll.py : sous Windows, le PATH ne suffit pas a les faire
+# trouver, il faut les declarer avant l'import.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+nvidia-cufft-cu12
+nvidia-curand-cu12
+nvidia-cuda-runtime-cu12

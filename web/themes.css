@@ -1,0 +1,111 @@
+/* Palettes.
+ *
+ * Un seul jeu de variables, six valeurs possibles. Le theme est pose sur
+ * <html data-theme="..."> par app.js avant le premier rendu, pour eviter le
+ * flash de couleur au chargement.
+ *
+ * « auto » n'existe pas ici : app.js le resout en nuit ou clair selon
+ * prefers-color-scheme, et ecoute les changements. Le faire en CSS obligerait
+ * a dupliquer chaque palette dans une media query.
+ *
+ * Toute couleur en dur ailleurs dans la feuille est un bug : elle survivrait
+ * au changement de theme. Les fonds de champ, les surimpressions et les ombres
+ * ont donc leurs propres variables.
+ */
+
+:root,
+html[data-theme="nuit"] {
+  --bg: #0e1424;
+  --bg-haut: #141c33;          /* haut du degrade de fond */
+  --panel: #151d33;
+  --line: #26314d;
+  --text: #e8ecf5;
+  --muted: #8993ad;
+  --me: #3b6ef0;               /* accent : bulles a lui, boutons, liens */
+  --sur-me: #ffffff;           /* texte pose sur l'accent */
+  --them: #1c2740;             /* bulles a elle */
+  --champ: #0a0f1c;            /* fond des zones de saisie */
+  --voile: rgba(0, 0, 0, .28); /* surimpression sur les medias */
+  --danger: #f0655c;
+  --ok: #46c463;
+}
+
+html[data-theme="ardoise"] {
+  --bg: #101114;
+  --bg-haut: #16181d;
+  --panel: #17181c;
+  --line: #26282e;
+  --text: #e8e9ec;
+  --muted: #8b8f99;
+  --me: #2f6df6;
+  --sur-me: #ffffff;
+  --them: #23252b;
+  --champ: #0b0c0e;
+  --voile: rgba(0, 0, 0, .25);
+  --danger: #e5534b;
+  --ok: #3fb950;
+}
+
+html[data-theme="encre"] {
+  --bg: #000000;
+  --bg-haut: #07070a;
+  --panel: #0c0d10;
+  --line: #1e2027;
+  --text: #edeef1;
+  --muted: #7e838f;
+  --me: #4b7dff;
+  --sur-me: #ffffff;
+  --them: #16181e;
+  --champ: #000000;
+  --voile: rgba(255, 255, 255, .06);
+  --danger: #ff6b61;
+  --ok: #43c95f;
+}
+
+html[data-theme="foret"] {
+  --bg: #0d1a15;
+  --bg-haut: #12241d;
+  --panel: #13241e;
+  --line: #22392f;
+  --text: #e6efe9;
+  --muted: #83a094;
+  --me: #2f9e6b;
+  --sur-me: #ffffff;
+  --them: #1a3029;
+  --champ: #091310;
+  --voile: rgba(0, 0, 0, .28);
+  --danger: #e2705f;
+  --ok: #4cc98a;
+}
+
+html[data-theme="aube"] {
+  --bg: #1a1310;
+  --bg-haut: #241a15;
+  --panel: #241b16;
+  --line: #3b2c23;
+  --text: #f2e9e2;
+  --muted: #a89184;
+  --me: #e07a3f;
+  --sur-me: #1a1310;
+  --them: #2e2219;
+  --champ: #130d0a;
+  --voile: rgba(0, 0, 0, .3);
+  --danger: #e35d54;
+  --ok: #63b96f;
+}
+
+html[data-theme="clair"] {
+  --bg: #f5f6fa;
+  --bg-haut: #ffffff;
+  --panel: #ffffff;
+  --line: #e0e3ea;
+  --text: #14161c;
+  --muted: #6b7280;
+  --me: #2f6df6;
+  --sur-me: #ffffff;
+  --them: #ebedf2;
+  --champ: #ffffff;
+  --voile: rgba(0, 0, 0, .06);
+  --danger: #d64339;
+  --ok: #2c9e4b;
+}

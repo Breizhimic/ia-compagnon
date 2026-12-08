@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Amadeus</title>
+
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#101114">
+
+  <!-- iOS : ces balises restent necessaires en plus du manifeste -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Amadeus">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+
+  <!-- Pas de parametre de version : le serveur envoie Cache-Control: no-cache
+       et le service worker est network-first. -->
+  <link rel="stylesheet" href="/static/themes.css">
+  <link rel="stylesheet" href="/static/style.css">
+
+  <!-- Avant le premier rendu, sinon l'app s'affiche une fraction de seconde
+       dans le theme par defaut avant de basculer. Volontairement en ligne et
+       minimal : app.js arrive trop tard pour ca. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme") || "nuit";
+        if (t === "auto") {
+          t = matchMedia("(prefers-color-scheme: light)").matches ? "clair" : "nuit";
+        }
+        document.documentElement.dataset.theme = t;
+      } catch (e) {
+        document.documentElement.dataset.theme = "nuit";
+      }
+    })();
+  </script>
+</head>
+<body>
+
+  <div id="gate" class="gate">
+    <form id="gate-form" class="gate-box">
+      <h1>Amadeus</h1>
+      <p>Colle le token defini dans <code>.env</code>.</p>
+      <input id="token-input" type="password" placeholder="AUTH_TOKEN" autocomplete="off" spellcheck="false">
+      <button type="submit">Se connecter</button>
+      <p id="gate-error" class="gate-error" hidden></p>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="title">Christina</div>
+      <div class="status">
+        <span id="dot" class="dot"></span>
+        <span id="status-text">connexion…</span>
+      </div>
+      <button id="btn-appel" class="ghost" title="Appeler Christina" aria-label="Appeler">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.6 3.5 4.2 4.4a2 2 0 0 0-1.3 2.2c.5 3.6 2.2 7 4.8 9.6s6 4.3 9.6 4.8a2 2 0 0 0 2.2-1.3l.9-2.4a1.4 1.4 0 0 0-.7-1.7l-3.2-1.6a1.4 1.4 0 0 0-1.6.3l-1.2 1.2a12.6 12.6 0 0 1-5-5l1.2-1.2a1.4 1.4 0 0 0 .3-1.6L8.3 4.2a1.4 1.4 0 0 0-1.7-.7Z"/>
+        </svg>
+      </button>
+      <button id="open-memoire" class="ghost" title="Memoire" aria-label="Memoire">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h10"/>
+        </svg>
+      </button>
+      <button id="logout" class="ghost" title="Oublier le token sur cet appareil" aria-label="Se deconnecter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </header>
+
+    <div id="ios-hint" class="ios-hint" hidden>
+      <span>Installe l'app : <b>Partager</b> puis <b>Sur l'ecran d'accueil</b>.</span>
+      <button id="ios-hint-close" class="ghost" aria-label="Fermer">×</button>
+    </div>
+
+    <main id="thread" class="thread"></main>
+
+    <div id="jointe" class="jointe" hidden>
+      <img id="jointe-apercu" alt="">
+      <span id="jointe-info"></span>
+      <button id="jointe-annuler" class="ghost" aria-label="Retirer">×</button>
+    </div>
+
+    <div id="citation-envoi" class="citation-envoi" hidden>
+      <div class="citation-envoi-corps">
+        <span id="citation-envoi-qui"></span>
+        <span id="citation-envoi-texte"></span>
+      </div>
+      <button id="citation-envoi-annuler" class="ghost" aria-label="Annuler la réponse">×</button>
+    </div>
+
+    <footer class="composer">
+      <input id="fichier" type="file" accept="image/*,video/*" hidden>
+      <button id="joindre" title="Joindre une photo ou une vidéo">+</button>
+      <textarea id="input" rows="1" placeholder="Ecris quelque chose…" autocomplete="off"></textarea>
+      <button id="send" title="Envoyer">↑</button>
+    </footer>
+  </div>
+
+  <!-- Le panneau porte deux memoires : ce qu'elle sait de l'utilisateur et ses propres
+       gouts. D'ou "Memoire" et non "Ce qu'elle sait de moi" : le second titre
+       ne couvrait que la moitie du contenu. Indispensable pour comprendre son
+       comportement, et pour corriger un fait faux avant qu'il ne se propage. -->
+  <div id="memoire" class="panneau" hidden>
+    <header class="panneau-tete">
+      <span>Mémoire</span>
+      <button id="close-memoire" class="ghost" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="section-titre">Apparence</div>
+    <div id="themes" class="themes"></div>
+
+    <div class="section-titre">Notifications</div>
+    <div id="notif" class="notif"></div>
+
+    <div class="section-titre">Ce qu'elle sait de toi <span id="compte-toi" class="compte"></span></div>
+    <div id="faits-toi" class="faits"></div>
+
+    <div class="section-titre">Ses goûts à elle <span id="compte-elle" class="compte"></span></div>
+    <div id="faits-elle" class="faits"></div>
+
+    <details class="journal">
+      <summary>Journal de proactivité</summary>
+      <div id="journal-proactif"></div>
+    </details>
+  </div>
+
+  <div id="appel" class="appel" hidden>
+    <div class="halo" aria-hidden="true"></div>
+    <div class="appel-nom">Christina</div>
+    <div id="appel-etat" class="appel-etat">Connexion…</div>
+    <div id="appel-soustitre" class="appel-soustitre"></div>
+    <button id="raccrocher" class="raccrocher">Raccrocher</button>
+  </div>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/voix.js"></script>
+</body>
+</html>
